@@ -1,0 +1,118 @@
+import AppKit
+
+@main
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var window: NSWindow?
+    private var mainVC: MainViewController?
+    private var pendingOpen: URL?
+    private var didLaunch = false
+
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.run()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        buildMenu()
+        FullImageStore.shared.configure()
+
+        let root = MainViewController()
+        mainVC = root
+
+        let w = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 840),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        w.isReleasedWhenClosed = false
+        w.minSize = NSSize(width: 760, height: 520)
+        w.title = "MaterialViewer"
+        w.contentViewController = root
+        w.center()
+        w.makeKeyAndOrderFront(nil)
+        window = w
+        NSApp.activate(ignoringOtherApps: true)
+
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let window = self.window, event.window === window, window.isKeyWindow else {
+                return event
+            }
+            return self.mainVC?.handleKey(event) == true ? nil : event
+        }
+
+        didLaunch = true
+        if let pending = pendingOpen {
+            pendingOpen = nil
+            root.open(pending)
+        } else if let arg = CommandLine.arguments.dropFirst().first(where: { !$0.hasPrefix("-") }) {
+            root.open(URL(fileURLWithPath: arg))
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let first = urls.first else { return }
+        if didLaunch, let mainVC {
+            mainVC.open(first)
+        } else {
+            pendingOpen = first
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    @objc func openDocument(_ sender: Any?) {
+        guard let mainVC else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.title = "打开图片、视频或文件夹"
+        if panel.runModal() == .OK, let url = panel.url {
+            mainVC.open(url)
+        }
+    }
+
+    @objc private func toggleFullScreen(_ sender: Any?) {
+        window?.toggleFullScreen(nil)
+    }
+
+    private func buildMenu() {
+        let mainMenu = NSMenu()
+
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu()
+        appItem.submenu = appMenu
+        appMenu.addItem(withTitle: "关于 MaterialViewer",
+                        action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+                        keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "隐藏 MaterialViewer", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "退出 MaterialViewer", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let fileItem = NSMenuItem()
+        mainMenu.addItem(fileItem)
+        let fileMenu = NSMenu(title: "文件")
+        fileItem.submenu = fileMenu
+        let openItem = NSMenuItem(title: "打开…", action: #selector(openDocument(_:)), keyEquivalent: "o")
+        openItem.target = self
+        fileMenu.addItem(openItem)
+
+        let viewItem = NSMenuItem()
+        mainMenu.addItem(viewItem)
+        let viewMenu = NSMenu(title: "显示")
+        viewItem.submenu = viewMenu
+        let fsItem = NSMenuItem(title: "切换全屏", action: #selector(toggleFullScreen(_:)), keyEquivalent: "f")
+        fsItem.keyEquivalentModifierMask = [.command, .control]
+        fsItem.target = self
+        viewMenu.addItem(fsItem)
+
+        NSApp.mainMenu = mainMenu
+    }
+}
