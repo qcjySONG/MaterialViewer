@@ -1,5 +1,7 @@
 # MaterialViewer
 
+[![License: MITNC-1.1](https://img.shields.io/badge/license-MITNC--1.1-blue.svg)](LICENSE)
+
 A small, read-only media viewer for macOS. Open one file and it loads the whole folder.
 轻量的 macOS 只读素材查看器。打开一张图，就把整个文件夹读进来。
 
@@ -79,6 +81,14 @@ SD 卡，1520 项（1504 张 6000×4000 JPG + 16 个 MP4）：
   整屏解码长边上限为屏幕物理长边（2048–4096 px）。超过 100% 的放大是插值，不是原生像素。
 - The grid creates one lightweight view per item. Above ~800 items it should move to `NSCollectionView`.
   网格每个条目一个轻量视图对象。超过 800 项时应改用 `NSCollectionView`。
+
+## License / 许可
+
+MIT + No Capture License (MITNC-1.1). See [LICENSE](LICENSE).
+MIT + No Capture 许可（MITNC-1.1）。全文见 [LICENSE](LICENSE)。
+
+MITNC is source-available, not an OSI open-source license. It grants MIT rights to everyone except AI labs that restrict public research while keeping internal models unrestricted, or that gate frontier models to invited partners. Commercial use, forks and resale are allowed for all non-excluded parties.
+MITNC 是源码可用许可，不是 OSI 开源许可。除两类 AI 实验室外，所有人享有 MIT 权利。两类排除行为：公开限制研究而内部不限制；前沿模型只给受邀伙伴。非排除方可商用、fork、转售。
 
 ## Layout / 目录
 
