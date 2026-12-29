@@ -32,12 +32,16 @@ Pure AppKit. No third-party dependencies. Binary ≈ 400 KB.
 | Mouse wheel 滚轮 | Scroll grid 滚动网格 | Zoom at cursor 以光标为锚缩放 |
 | `0` / `1` | — | Fit / actual pixels 适应窗口 / 实际像素 |
 | `+` `-` | — | Step zoom 步进缩放 |
+| `R` / `⇧R` | — | Rotate 90° clockwise / counter-clockwise 顺时针 / 逆时针旋转 90° |
 | `F` | Full screen 全屏 | Full screen 全屏 |
 | `Esc` | — | Back to grid 回网格 |
 | `⌘O` | Open folder or file 打开文件夹或文件 | Same 同 |
 
 Also / 另外：`⌘` + two fingers zooms, `⌥` + wheel pans, swipe switches images in fit view.
 `⌘` + 双指为缩放，`⌥` + 滚轮为平移，适应窗口时横向轻扫切图。
+
+Rotation is view-only. It never writes the file, and it resets when you switch images or return to the grid. Zooming after a rotation keeps the anchor under the cursor.
+旋转只作用于当前预览。不写原文件，切图或回网格后复位。旋转后再缩放仍以光标为锚点。
 
 ## Download / 下载
 

@@ -17,6 +17,8 @@ final class ZoomCanvasView: NSView {
     private var zoom: CGFloat = 1
     private var isFit = true
     private var offset: CGPoint = .zero
+    /// 顺时针 90° 为一格。只属于本次预览，换图或清空即复位。
+    private var quarterTurns = 0
     private var lastDrag: CGPoint?
     private var swipeAccum: CGFloat = 0
 
@@ -48,6 +50,7 @@ final class ZoomCanvasView: NSView {
         cancelGesture()
         self.image = image
         self.isPlaceholder = placeholder
+        quarterTurns = 0
         fit()
     }
 
@@ -80,6 +83,7 @@ final class ZoomCanvasView: NSView {
         cancelGesture()
         image = nil
         isPlaceholder = false
+        quarterTurns = 0
         offset = .zero
         needsDisplay = true
     }
@@ -93,9 +97,18 @@ final class ZoomCanvasView: NSView {
         1 / max(deviceScale, 1)
     }
 
+    /// 旋转后在屏幕上占的尺寸。奇数格交换宽高。
+    private var displaySize: CGSize {
+        guard let image else { return .zero }
+        let w = CGFloat(image.width)
+        let h = CGFloat(image.height)
+        return quarterTurns % 2 == 0 ? CGSize(width: w, height: h) : CGSize(width: h, height: w)
+    }
+
     private var fitZoom: CGFloat {
-        guard let image, bounds.width > 1, bounds.height > 1 else { return 1 }
-        return min(bounds.width / CGFloat(image.width), bounds.height / CGFloat(image.height))
+        let d = displaySize
+        guard d.width > 0, d.height > 0, bounds.width > 1, bounds.height > 1 else { return 1 }
+        return min(bounds.width / d.width, bounds.height / d.height)
     }
 
     private func fit() {
@@ -146,10 +159,11 @@ final class ZoomCanvasView: NSView {
     }
 
     private func strictTarget(for value: CGPoint) -> CGPoint {
-        guard let image, bounds.width > 1, bounds.height > 1 else { return .zero }
+        guard image != nil, bounds.width > 1, bounds.height > 1 else { return .zero }
         if zoom <= fitZoom * 1.0005 { return .zero }
-        let w = CGFloat(image.width) * zoom
-        let h = CGFloat(image.height) * zoom
+        let d = displaySize
+        let w = d.width * zoom
+        let h = d.height * zoom
         let maxX = abs(w - bounds.width) / 2
         let maxY = abs(h - bounds.height) / 2
         return CGPoint(x: min(max(value.x, -maxX), maxX),
@@ -158,12 +172,13 @@ final class ZoomCanvasView: NSView {
 
     /// 宽松夹紧：手势进行中允许临时留白，保证至少 16 pt 图像在视口内。
     private func clampRelaxed() {
-        guard let image, bounds.width > 1, bounds.height > 1 else {
+        guard image != nil, bounds.width > 1, bounds.height > 1 else {
             offset = .zero
             return
         }
-        let w = CGFloat(image.width) * zoom
-        let h = CGFloat(image.height) * zoom
+        let d = displaySize
+        let w = d.width * zoom
+        let h = d.height * zoom
         let maxX = max(0, (w + bounds.width) / 2 - 16)
         let maxY = max(0, (h + bounds.height) / 2 - 16)
         offset.x = min(max(offset.x, -maxX), maxX)
@@ -258,17 +273,45 @@ final class ZoomCanvasView: NSView {
         ctx.fill(bounds)
 
         guard let image else { return }
-        let w = CGFloat(image.width) * zoom
-        let h = CGFloat(image.height) * zoom
-        let rect = CGRect(
-            x: bounds.midX + offset.x - w / 2,
-            y: bounds.midY + offset.y - h / 2,
-            width: w,
-            height: h
-        )
         // 放大到 1:1 以上时关掉插值，像素边缘保持硬。占位图始终平滑插值。
         ctx.interpolationQuality = (!isPlaceholder && zoom >= actualZoom * 0.98) ? .none : .high
-        ctx.draw(image, in: rect)
+
+        // 绕图像中心（屏幕坐标）旋转后绘制原图。顺时针为正格，视图 y 向上，所以角度取负。
+        let center = CGPoint(x: bounds.midX + offset.x, y: bounds.midY + offset.y)
+        let w = CGFloat(image.width) * zoom
+        let h = CGFloat(image.height) * zoom
+        ctx.saveGState()
+        ctx.translateBy(x: center.x, y: center.y)
+        ctx.rotate(by: -CGFloat(quarterTurns) * .pi / 2)
+        ctx.draw(image, in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
+        ctx.restoreGState()
+    }
+
+    // MARK: - 旋转
+
+    /// 顺时针旋转若干格。只改视图状态，不动位图与文件。
+    /// 适应窗口态：重新适应。已放大态：绕视口中心旋转，缩放不变，视口中心的图像点不动。
+    func rotate(clockwise quarters: Int) {
+        guard image != nil else { return }
+        cancelGesture()
+        quarterTurns = ((quarterTurns + quarters) % 4 + 4) % 4
+        if isFit {
+            fit()
+            return
+        }
+        offset = rotatePoint(offset, clockwise: quarters)
+        zoom = max(zoom, fitZoom)
+        settle()
+    }
+
+    /// 顺时针旋转向量的四分之一圈，视图坐标（y 向上）。
+    private func rotatePoint(_ p: CGPoint, clockwise quarters: Int) -> CGPoint {
+        switch ((quarters % 4) + 4) % 4 {
+        case 1: return CGPoint(x: p.y, y: -p.x)
+        case 2: return CGPoint(x: -p.x, y: -p.y)
+        case 3: return CGPoint(x: -p.y, y: p.x)
+        default: return p
+        }
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -427,6 +470,10 @@ final class ZoomCanvasView: NSView {
             cancelGesture()
             isFit = false
             setZoom(zoom / 1.25, anchor: center, relaxed: false)
+        case "r":
+            rotate(clockwise: 1)
+        case "R":
+            rotate(clockwise: -1)
         default:
             super.keyDown(with: event)
         }

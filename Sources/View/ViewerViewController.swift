@@ -152,7 +152,7 @@ final class ViewerViewController: NSViewController {
         if item.kind == .video {
             hintPill.setText("空格 播放/暂停  ·  ← → 切换  ·  Esc 回网格")
         } else {
-            hintPill.setText("双指 平移 · 捏合 缩放 · 双击 100% · 0 适应 · 1 实际大小 · ← → 切换 · Esc 回网格")
+            hintPill.setText("双指 平移 · 捏合 缩放 · 双击 100% · 0 适应 · 1 100% · R 旋转 · ← → 切换 · Esc 回网格")
         }
         layoutChrome()
     }
