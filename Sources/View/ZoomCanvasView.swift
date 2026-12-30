@@ -393,10 +393,20 @@ final class ZoomCanvasView: NSView {
             return
         }
 
-        offset.x -= event.scrollingDeltaX
-        offset.y -= event.scrollingDeltaY
+        let d = Self.panDelta(dx: event.scrollingDeltaX,
+                              dy: event.scrollingDeltaY,
+                              inverted: event.isDirectionInvertedFromDevice)
+        offset.x += d.x
+        offset.y += d.y
         clampStrict()
         needsDisplay = true
+    }
+
+    /// 视野跟手的图像位移：手指朝哪滑，视野就朝哪走（图像位移取反）。
+    /// delta 的符号已被系统「自然滚动」反转；这里按 inverted 还原成手指方向。
+    /// 返回要加到 offset 上的量（屏幕坐标，y 向上）。
+    static func panDelta(dx: CGFloat, dy: CGFloat, inverted: Bool) -> CGPoint {
+        CGPoint(x: inverted ? -dx : dx, y: inverted ? dy : -dy)
     }
 
     override func magnify(with event: NSEvent) {

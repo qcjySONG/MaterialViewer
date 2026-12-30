@@ -45,6 +45,9 @@ Also / 另外：`⌘` + two fingers zooms, `⌥` + wheel pans, swipe switches im
 Rotation is view-only. It never writes the file, and it resets when you switch images or return to the grid. Zooming after a rotation keeps the anchor under the cursor.
 旋转只作用于当前预览。不写原文件，切图或回网格后复位。旋转后再缩放仍以光标为锚点。
 
+Two-finger panning is view-following: swipe up-left and the view moves to the upper-left corner, regardless of the system natural-scrolling setting. This applies to zoomed images only.
+双指平移为视野跟手：往左上滑就看左上角，不受系统「自然滚动」开关影响。仅作用于放大后的图片。
+
 ## Download / 下载
 
 Get `MaterialViewer-1.0-arm64.zip` from Releases, unzip, move `MaterialViewer.app` to `/Applications`.
