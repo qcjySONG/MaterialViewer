@@ -395,18 +395,23 @@ final class ZoomCanvasView: NSView {
 
         let d = Self.panDelta(dx: event.scrollingDeltaX,
                               dy: event.scrollingDeltaY,
-                              inverted: event.isDirectionInvertedFromDevice)
+                              inverted: event.isDirectionInvertedFromDevice,
+                              followsFinger: Self.panFollowsFinger)
         offset.x += d.x
         offset.y += d.y
         clampStrict()
         needsDisplay = true
     }
 
-    /// 视野跟手的图像位移：手指朝哪滑，视野就朝哪走（图像位移取反）。
-    /// delta 的符号已被系统「自然滚动」反转；这里按 inverted 还原成手指方向。
-    /// 返回要加到 offset 上的量（屏幕坐标，y 向上）。
-    static func panDelta(dx: CGFloat, dy: CGFloat, inverted: Bool) -> CGPoint {
-        CGPoint(x: inverted ? -dx : dx, y: inverted ? dy : -dy)
+    /// 平移方向偏好。true = 视野跟手（滑向哪看哪）；false = 图像跟手（拖动图片，等同于系统自然滚动语义）。
+    static var panFollowsFinger: Bool { UserDefaults.standard.bool(forKey: "MVPanFollowsFinger") }
+
+    /// 返回要加到 offset 上的图像位移（屏幕坐标，y 向上）。
+    /// 先把 delta 还原成手指方向（向右为 +x，向上为 +y），再按偏好决定图像与手指同向或反向。
+    static func panDelta(dx: CGFloat, dy: CGFloat, inverted: Bool, followsFinger: Bool) -> CGPoint {
+        let fx = inverted ? dx : -dx     // 手指水平方向
+        let fy = inverted ? -dy : dy     // 手指垂直方向
+        return followsFinger ? CGPoint(x: -fx, y: -fy) : CGPoint(x: fx, y: fy)
     }
 
     override func magnify(with event: NSEvent) {

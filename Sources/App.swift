@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainVC: MainViewController?
     private var pendingOpen: URL?
     private var didLaunch = false
+    private var panFingerItem: NSMenuItem?
+    private var panImageItem: NSMenuItem?
 
     static func main() {
         let app = NSApplication.shared
@@ -85,6 +87,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainVC?.exportFavorites()
     }
 
+    @objc private func setPanFollowsFinger(_ sender: Any?) {
+        setPanMode(followsFinger: true)
+    }
+
+    @objc private func setPanFollowsImage(_ sender: Any?) {
+        setPanMode(followsFinger: false)
+    }
+
+    private func setPanMode(followsFinger: Bool) {
+        UserDefaults.standard.set(followsFinger, forKey: "MVPanFollowsFinger")
+        panFingerItem?.state = followsFinger ? .on : .off
+        panImageItem?.state = followsFinger ? .off : .on
+    }
+
     private func buildMenu() {
         let mainMenu = NSMenu()
 
@@ -120,6 +136,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fsItem.keyEquivalentModifierMask = [.command, .control]
         fsItem.target = self
         viewMenu.addItem(fsItem)
+        viewMenu.addItem(.separator())
+
+        let panFinger = NSMenuItem(title: "平移跟随手指（滑向哪看哪）", action: #selector(setPanFollowsFinger(_:)), keyEquivalent: "")
+        panFinger.target = self
+        panFinger.state = ZoomCanvasView.panFollowsFinger ? .on : .off
+        viewMenu.addItem(panFinger)
+        panFingerItem = panFinger
+
+        let panImage = NSMenuItem(title: "平移跟随图像（拖动感）", action: #selector(setPanFollowsImage(_:)), keyEquivalent: "")
+        panImage.target = self
+        panImage.state = ZoomCanvasView.panFollowsFinger ? .off : .on
+        viewMenu.addItem(panImage)
+        panImageItem = panImage
 
         NSApp.mainMenu = mainMenu
     }
