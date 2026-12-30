@@ -18,6 +18,7 @@ Pure AppKit. No third-party dependencies. Binary ≈ 400 KB.
 - Cursor-anchored zoom; two-finger scroll pans; pinch zooms; swipe switches images. 缩放锚点在光标下；双指平移；捏合缩放；横滑切图。
 - Sliding-window loading: only visible items and one screen ahead are decoded. 滑动窗口调度：只解码可见区与预取区。
 - Read-only. No import, no library, no writes to your files. 只读。不导入、不建库、不写回文件。
+- Favorites are a path list, kept in `~/Library/Application Support/MaterialViewer/favorites.json`. Export copies files out; it never moves or overwrites. 收藏只记路径，名单存在应用支持目录。导出只复制，不移动、不覆盖。
 
 ## Controls / 操作
 
@@ -26,7 +27,7 @@ Pure AppKit. No third-party dependencies. Binary ≈ 400 KB.
 | `←` `→` | Move selection 移动选中 | Previous / next 上一张 / 下一张 |
 | `↑` `↓` | Move between rows 跨行移动 | — |
 | Double click 双击 | Open 进入大图 | Fit ↔ 100% 适应 ↔ 100% |
-| `Space` 空格 | Open 进入大图 | Play / pause 播放 / 暂停 |
+| `Space` 空格 | Open 进入大图 | Image: favorite ↔ unfavorite 图片：收藏 ↔ 取消；Video: play / pause 视频：播放 / 暂停 |
 | Two-finger scroll 双指滚动 | Scroll grid 滚动网格 | Pan when zoomed 放大后平移 |
 | Pinch 捏合 | — | Zoom at cursor 以光标为锚缩放 |
 | Mouse wheel 滚轮 | Scroll grid 滚动网格 | Zoom at cursor 以光标为锚缩放 |
@@ -36,6 +37,7 @@ Pure AppKit. No third-party dependencies. Binary ≈ 400 KB.
 | `F` | Full screen 全屏 | Full screen 全屏 |
 | `Esc` | — | Back to grid 回网格 |
 | `⌘O` | Open folder or file 打开文件夹或文件 | Same 同 |
+| `⌘E` | Export favorites… 导出收藏… | Same 同 |
 
 Also / 另外：`⌘` + two fingers zooms, `⌥` + wheel pans, swipe switches images in fit view.
 `⌘` + 双指为缩放，`⌥` + 滚轮为平移，适应窗口时横向轻扫切图。

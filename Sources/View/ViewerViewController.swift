@@ -147,14 +147,23 @@ final class ViewerViewController: NSViewController {
         if let size = item.fileSize {
             parts.append(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
         }
+        if item.kind == .image, FavoriteStore.shared.isFavorite(item.url) {
+            parts.append("★")
+        }
         infoPill.setText(parts.joined(separator: "  ·  "))
 
         if item.kind == .video {
             hintPill.setText("空格 播放/暂停  ·  ← → 切换  ·  Esc 回网格")
         } else {
-            hintPill.setText("双指 平移 · 捏合 缩放 · 双击 100% · 0 适应 · 1 100% · R 旋转 · ← → 切换 · Esc 回网格")
+            hintPill.setText("空格 收藏 · 双指 平移 · 捏合 缩放 · 双击 100% · 0 适应 · 1 100% · R 旋转 · ← → 切换 · Esc 回网格")
         }
         layoutChrome()
+    }
+
+    /// 收藏状态变化后刷新当前信息条。
+    func refreshFavoriteState() {
+        guard let item = displayedItem else { return }
+        refreshChrome(item: item)
     }
 
     // MARK: - 加载

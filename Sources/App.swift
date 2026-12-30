@@ -81,6 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window?.toggleFullScreen(nil)
     }
 
+    @objc func exportFavorites(_ sender: Any?) {
+        mainVC?.exportFavorites()
+    }
+
     private func buildMenu() {
         let mainMenu = NSMenu()
 
@@ -103,6 +107,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let openItem = NSMenuItem(title: "打开…", action: #selector(openDocument(_:)), keyEquivalent: "o")
         openItem.target = self
         fileMenu.addItem(openItem)
+        fileMenu.addItem(.separator())
+        let exportItem = NSMenuItem(title: "导出收藏…", action: #selector(exportFavorites(_:)), keyEquivalent: "e")
+        exportItem.target = self
+        fileMenu.addItem(exportItem)
 
         let viewItem = NSMenuItem()
         mainMenu.addItem(viewItem)

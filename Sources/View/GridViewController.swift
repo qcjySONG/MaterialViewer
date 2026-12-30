@@ -131,6 +131,11 @@ final class GridViewController: NSViewController {
     func refreshVisible() {
         grid.updateVisibleCells()
     }
+
+    /// 收藏状态变化后只重绘对应格子。
+    func setFavorite(index: Int, isFavorite: Bool) {
+        grid.setFavorite(index: index, isFavorite: isFavorite)
+    }
 }
 
 /// 自绘网格。只为可见格子（含一屏预取）解码缩略图。
@@ -155,12 +160,18 @@ final class ThumbGridView: NSView {
             items = newItems
             cells = newItems.map { item in
                 let cell = ThumbCellView(item: item)
+                cell.isFavorite = FavoriteStore.shared.isFavorite(item.url)
                 addSubview(cell)
                 return cell
             }
         }
         selectedIndex = selected
         applySelection()
+    }
+
+    func setFavorite(index: Int, isFavorite: Bool) {
+        guard cells.indices.contains(index) else { return }
+        cells[index].isFavorite = isFavorite
     }
 
     func setSelected(_ index: Int?, scroll: Bool) {
@@ -241,6 +252,9 @@ final class ThumbCellView: NSView {
     let item: MediaItem
     var isSelected = false {
         didSet { if oldValue != isSelected { needsDisplay = true } }
+    }
+    var isFavorite = false {
+        didSet { if oldValue != isFavorite { needsDisplay = true } }
     }
 
     private var image: NSImage?
@@ -343,6 +357,23 @@ final class ThumbCellView: NSView {
             triangle.close()
             NSColor.white.setFill()
             triangle.fill()
+        }
+
+        if isFavorite {
+            let d: CGFloat = 24
+            let circle = NSRect(x: 8, y: bounds.maxY - d - 8, width: d, height: d)
+            NSColor.black.withAlphaComponent(0.55).setFill()
+            NSBezierPath(ovalIn: circle).fill()
+
+            let star = "★" as NSString
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
+                .foregroundColor: NSColor.systemYellow
+            ]
+            let size = star.size(withAttributes: attrs)
+            star.draw(at: NSPoint(x: circle.midX - size.width / 2,
+                                  y: circle.midY - size.height / 2),
+                      withAttributes: attrs)
         }
 
         if isSelected {

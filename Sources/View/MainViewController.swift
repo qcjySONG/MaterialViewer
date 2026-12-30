@@ -151,9 +151,15 @@ final class MainViewController: NSViewController {
                 showViewer()
                 return true
             }
-            if store.current?.kind == .video {
-                PlayerModel.shared.toggle()
-                return true
+            if let item = store.current {
+                if item.kind == .video {
+                    PlayerModel.shared.toggle()
+                    return true
+                }
+                if item.kind == .image {
+                    toggleFavorite()
+                    return true
+                }
             }
             return false
         case 36:                               // return
@@ -174,6 +180,55 @@ final class MainViewController: NSViewController {
         guard store.step(delta) else { return true }   // 到头：吃掉按键，不动作
         syncUI()
         return true
+    }
+
+    // MARK: - 收藏
+
+    /// 大图图片模式下空格：切换当前图的收藏状态。只改名单，不动文件。
+    private func toggleFavorite() {
+        guard let item = store.current, item.kind == .image else { return }
+        let added = FavoriteStore.shared.toggle(item.url)
+        gridVC.setFavorite(index: store.index, isFavorite: added)
+        viewerVC.refreshFavoriteState()
+        Perf.mark(added ? "favorite add: \(item.name)" : "favorite remove: \(item.name)")
+    }
+
+    /// 导出收藏：复制到用户选定的文件夹。不移动源文件。
+    func exportFavorites() {
+        let paths = FavoriteStore.shared.paths
+        guard !paths.isEmpty else {
+            let alert = NSAlert()
+            alert.messageText = "还没有收藏"
+            alert.informativeText = "在大图里看图片时按空格，即可收藏。"
+            alert.runModal()
+            return
+        }
+
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "导出"
+        panel.message = "选择存放收藏图片的文件夹"
+        guard panel.runModal() == .OK, let dest = panel.url else { return }
+
+        Task { [weak self] in
+            let result = await Task.detached(priority: .userInitiated) {
+                FavoriteExporter.export(paths: paths, to: dest)
+            }.value
+            guard let self, self.view.window != nil else { return }
+
+            var lines: [String] = []
+            if result.skippedExisting > 0 { lines.append("跳过 \(result.skippedExisting) 张：目标里已有同名文件或源目相同") }
+            if result.missing > 0 { lines.append("跳过 \(result.missing) 张：原文件已不存在") }
+            if result.failed > 0 { lines.append("失败 \(result.failed) 张") }
+
+            let alert = NSAlert()
+            alert.messageText = "已复制 \(result.copied) 张收藏图片"
+            alert.informativeText = lines.isEmpty ? "全部复制成功。" : lines.joined(separator: "\n")
+            alert.runModal()
+        }
     }
 
     private func moveRow(_ delta: Int) -> Bool {
